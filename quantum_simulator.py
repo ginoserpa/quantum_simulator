@@ -1,6 +1,7 @@
 
 from dataclasses import dataclass, InitVar
 from math import sqrt
+import numpy as np
 
 @dataclass
 class Ket:
@@ -76,7 +77,7 @@ class Gate:
                 raise TypeError("Gate must be a square matrix")
 
         # Check that dimension is 2^n x 2^n
-        if gate_dim&(gate_dim-1)!=0:
+        if gate_dim<2 or gate_dim&(gate_dim-1)!=0:
             raise TypeError("Matrix must have dimensions 2^n x 2^n")
 
         # Check and make all entries complex 
@@ -99,6 +100,24 @@ class Gate:
     def Z_gate(cls):
         return cls([[1, 0], [0,-1]])
 
+    def __matmul__(self, other):
+        # First the self @ ket
+        # Check that other is type ket
+        if isinstance(other, Ket):
+            if len(self.values)!=len(other.amp):
+                raise TypeError("Dimension mismatch")
+            np_mat = np.array(self.values)
+            ket_amps =  np.array(other.amp)
+            return Ket(np_mat @ ket_amps)
+
+        # Check that other is another Gate
+        if isinstance(other, Gate):
+            if len(self.values)!=len(other.values):
+                raise TypeError("Dimension mismatch")
+            m_1 = np.array(self.values)
+            m_2 = np.array(other.values)
+            return Gate(m_1 @ m_2)
+
     @classmethod    
     def H_gate(cls):
         return cls([[1/sqrt(2), 1/sqrt(2)], [1/sqrt(2), -1/sqrt(2)]])
@@ -115,3 +134,6 @@ print(ket2)
 print(ket3)
 
 print(ket1^ket3)
+
+a = (Gate.H_gate() @ Gate.H_gate() ) @ Ket.zero()
+print(a)
