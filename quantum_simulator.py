@@ -71,6 +71,7 @@ class Gate:
     def __post_init__(self):
 
         gate_dim = len(self.values)
+
         # Check the matrix is square
         for row in self.values:
             if len(row)!=gate_dim:
@@ -108,7 +109,7 @@ class Gate:
                 raise TypeError("Dimension mismatch")
             np_mat = np.array(self.values)
             ket_amps =  np.array(other.amp)
-            return Ket(np_mat @ ket_amps)
+            return Ket((np_mat @ ket_amps).tolist())
 
         # Check that other is another Gate
         if isinstance(other, Gate):
@@ -116,8 +117,24 @@ class Gate:
                 raise TypeError("Dimension mismatch")
             m_1 = np.array(self.values)
             m_2 = np.array(other.values)
-            return Gate(m_1 @ m_2)
+            return Gate((m_1 @ m_2).tolist())
+        
+    def __xor__(self, other):
+        if not isinstance(other, Gate):
+            return NotImplemented
+        res = np.kron(np.array(self.values), np.array(other.values))
+        return Gate(res.tolist())
 
+
+    @classmethod
+    def CNOT_gate(cls) -> "Gate":
+        return cls([[ 1, 0, 0, 0],
+                    [ 0, 1, 0, 0],
+                    [ 0, 0, 0, 1],
+                    [ 0, 0, 1, 0] ])
+
+
+    
     @classmethod    
     def H_gate(cls):
         return cls([[1/sqrt(2), 1/sqrt(2)], [1/sqrt(2), -1/sqrt(2)]])
@@ -137,3 +154,13 @@ print(ket1^ket3)
 
 a = (Gate.H_gate() @ Gate.H_gate() ) @ Ket.zero()
 print(a)
+
+# two single qubits in the 0 state forming a 2 qubit state
+two_0_0 = (Ket.zero() ^ Ket.zero())
+
+# Now a gate that applies H to the first qubit and I to the second. So just H to the first qubit
+H_cross_I = (Gate.H_gate() ^ Gate.I_gate())
+
+
+bell = Gate.CNOT_gate() @ H_cross_I @ two_0_0
+print(bell)
